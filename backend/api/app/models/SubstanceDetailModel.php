@@ -10,7 +10,7 @@ class SubstanceDetailModel
     {
         $pdo = DB::getInstance()->conn();
         $stmt = $pdo->query(
-            'SELECT ID_Sustancia,
+            'SELECT "ID_Sustancia",
                     descripcion,
                     metodos_consumo,
                     efectos_deseados,
@@ -30,11 +30,11 @@ class SubstanceDetailModel
         $pdo = DB::getInstance()->conn();
         $stmt = $pdo->prepare(
             'SELECT 
-                s.ID_Sustancia, 
-                s.Nombre, 
-                s.Imagen, 
-                s.Titulo, 
-                s.Formula, 
+                s."ID_Sustancia", 
+                s."Nombre", 
+                s."Imagen", 
+                s."Titulo", 
+                s."Formula", 
                 ds.descripcion, 
                 ds.metodos_consumo, 
                 ds.efectos_deseados, 
@@ -46,9 +46,9 @@ class SubstanceDetailModel
              FROM 
                 sustancias s
              LEFT JOIN 
-                detalles_sustancia ds ON s.ID_Sustancia = ds.ID_Sustancia
+                detalles_sustancia ds ON s."ID_Sustancia" = ds."ID_Sustancia"
              WHERE 
-                s.ID_Sustancia = :id'
+                s."ID_Sustancia" = :id'
         );
         $stmt->execute([':id' => $id]);
         $data = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -60,7 +60,7 @@ class SubstanceDetailModel
     {
         $pdo = DB::getInstance()->conn();
         $sql = 'INSERT INTO detalles_sustancia
-                    (ID_Sustancia,
+                    ("ID_Sustancia",
                      descripcion,
                      metodos_consumo,
                      efectos_deseados,
@@ -108,7 +108,7 @@ class SubstanceDetailModel
                     interaccion_otras_sustancias = :interaccion_otras_sustancias,
                     reduccion_riesgos = :reduccion_riesgos,
                     legislacion = :legislacion
-                WHERE ID_Sustancia = :id';
+                WHERE "ID_Sustancia" = :id';
 
         $stmt = $pdo->prepare($sql);
         $stmt->execute([
@@ -130,7 +130,7 @@ class SubstanceDetailModel
     {
         $pdo = DB::getInstance()->conn();
         $stmt = $pdo->prepare(
-            'DELETE FROM detalles_sustancia WHERE ID_Sustancia = :id'
+            'DELETE FROM detalles_sustancia WHERE "ID_Sustancia" = :id'
         );
 
         $stmt->execute([':id' => $id]);

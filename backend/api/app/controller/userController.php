@@ -314,6 +314,7 @@ public static function updateUserByAdmin(): void {
     $success = UserModel::update($id, $updateData);
     if ($success) {
         $updatedUser = UserModel::findById($id);
+        unset($updatedUser['Contraseña']); // el hash no sale del servidor
         Response::json(['success' => true, 'user' => $updatedUser]);
     } else {
         Response::json(['error' => 'No se pudo actualizar el usuario'], 500);

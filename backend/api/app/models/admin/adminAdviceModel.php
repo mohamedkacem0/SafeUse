@@ -23,7 +23,7 @@ class AdminAdviceModel
     {
         $pdo = DB::getInstance()->conn();
         try {
-            $stmt = $pdo->prepare('DELETE FROM advice WHERE ID_Advice = :id');
+            $stmt = $pdo->prepare('DELETE FROM advice WHERE "ID_Advice" = :id');
             $ok = $stmt->execute(['id' => $id]);
             return ($ok && $stmt->rowCount() > 0);
         } catch (\PDOException $e) {
@@ -43,7 +43,7 @@ class AdminAdviceModel
                      articulo = :articulo,
                      stage = :stage,
                      updated_at = NOW()
-                 WHERE ID_Advice = :id'
+                 WHERE "ID_Advice" = :id'
             );
             $ok = $stmt->execute([
                 'title'       => $data['title'],
@@ -84,7 +84,7 @@ class AdminAdviceModel
     {
         $pdo = DB::getInstance()->conn();
         try {
-            $stmt = $pdo->prepare('SELECT * FROM advice WHERE ID_Advice = :id');
+            $stmt = $pdo->prepare('SELECT * FROM advice WHERE "ID_Advice" = :id');
             $stmt->execute(['id' => $id]);
             $result = $stmt->fetch(PDO::FETCH_ASSOC);
             return $result ?: null;

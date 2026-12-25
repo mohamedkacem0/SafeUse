@@ -59,23 +59,6 @@ export default function ShopPage() {
       });
   }, []);
 
-  //  stock adjustments from other components (e.g., Cart.tsx)
-  useEffect(() => {
-    const handleStockAdjusted = (event: Event) => {
-      const customEvent = event as CustomEvent<{ productId: number; quantityChange: number }>;
-      const { productId, quantityChange } = customEvent.detail;
-      setProducts(prevProducts =>
-        prevProducts.map(p =>
-          p.id === productId ? { ...p, stock: Math.max(0, p.stock + quantityChange) } : p
-        )
-      );
-    };
-
-    window.addEventListener('productStockAdjusted', handleStockAdjusted);
-    return () => {
-      window.removeEventListener('productStockAdjusted', handleStockAdjusted);
-    };
-  }, []); 
   const filtered = products.filter(p =>
     p.name.toLowerCase().includes(query.toLowerCase())
   );
@@ -145,12 +128,6 @@ export default function ShopPage() {
 
       toast.success(data.message || `${productName} added to cart!`);
       setButtonStatus(prev => ({ ...prev, [productId]: 'added' }));
-
-      setProducts(prevProducts =>
-        prevProducts.map(p =>
-          p.id === productId ? { ...p, stock: p.stock - quantity } : p
-        )
-      );
 
       window.dispatchEvent(new CustomEvent('cartUpdated'));
 

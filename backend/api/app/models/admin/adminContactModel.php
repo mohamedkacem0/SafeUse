@@ -15,7 +15,7 @@ class AdminContactModel
             $stmt = $pdo->prepare(
                 'UPDATE contact_submissions
                  SET checked = :checked
-                 WHERE ID_Submission = :id'
+                 WHERE "ID_Submission" = :id'
             );
             $ok = $stmt->execute([
                 'checked' => $checked,
@@ -44,7 +44,7 @@ class AdminContactModel
     public static function findById(int $id): ?array
     {
         $pdo = DB::getInstance()->conn();
-        $stmt = $pdo->prepare('SELECT * FROM contact_submissions WHERE ID_Submission = :id');
+        $stmt = $pdo->prepare('SELECT * FROM contact_submissions WHERE "ID_Submission" = :id');
         $stmt->execute(['id' => $id]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
         return $row ?: null;
@@ -53,7 +53,7 @@ class AdminContactModel
     {
         $pdo = DB::getInstance()->conn();
         try {
-            $stmt = $pdo->prepare('DELETE FROM contact_submissions WHERE ID_Submission = :id');
+            $stmt = $pdo->prepare('DELETE FROM contact_submissions WHERE "ID_Submission" = :id');
             $ok = $stmt->execute(['id' => $id]);
             return ($ok && $stmt->rowCount() > 0);
         } catch (\PDOException $e) {

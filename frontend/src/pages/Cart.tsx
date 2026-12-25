@@ -95,8 +95,6 @@ export default function Cart() {
       );
       toast.success(data.message || "Quantity updated!");
       window.dispatchEvent(new CustomEvent('cartUpdated'));
-    
-      window.dispatchEvent(new CustomEvent('productStockAdjusted', { detail: { productId: id, quantityChange: -delta } }));
     } catch (err) {
       toast.error("Error updating cart.");
       console.error("Error updating cart:", err);
@@ -128,8 +126,6 @@ export default function Cart() {
       setItems(prev => prev.filter(i => i.id !== id));
       toast.success(data.message || "Item removed!");
       window.dispatchEvent(new CustomEvent('cartUpdated'));
-      
-      window.dispatchEvent(new CustomEvent('productStockAdjusted', { detail: { productId: id, quantityChange: itemToRemove.quantity } }));
     } catch (err) {
       toast.error("Error removing item.");
       console.error("Error removing item:", err);

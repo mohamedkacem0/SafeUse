@@ -11,11 +11,11 @@ class SubstanceModel
 {
     $pdo  = DB::getInstance()->conn();
     $stmt = $pdo->query(
-        'SELECT ID_Sustancia,
-                Nombre,
-                Imagen,
-                Titulo,
-                Formula
+        'SELECT "ID_Sustancia",
+                "Nombre",
+                "Imagen",
+                "Titulo",
+                "Formula"
          FROM sustancias'
     );
     

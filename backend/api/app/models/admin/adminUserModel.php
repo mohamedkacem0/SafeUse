@@ -12,7 +12,7 @@ class AdminUserModel
         try { 
             $stmt = $pdo->prepare(
                 'INSERT INTO usuarios
-                 (Nombre, Correo, `Contraseña`, Telefono, Direccion, Tipo_Usuario)
+                 ("Nombre", "Correo", "Contraseña", "Telefono", "Direccion", "Tipo_Usuario")
                  VALUES
                  (:Nombre, :Correo, :password, :Telefono, :Direccion, :Tipo_Usuario)'
             );
@@ -37,7 +37,7 @@ class AdminUserModel
     {
         $pdo = DB::getInstance()->conn();
         $stmt = $pdo->prepare(
-            'SELECT * FROM usuarios WHERE Correo = :Correo'
+            'SELECT * FROM usuarios WHERE LOWER("Correo") = LOWER(:Correo)'
         );
         $stmt->execute(['Correo' => $email]);
         $user = $stmt->fetch(PDO::FETCH_ASSOC);

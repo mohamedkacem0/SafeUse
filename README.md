@@ -1,54 +1,37 @@
-# React + TypeScript + Vite
+# SafeUse
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Online shop and harm-reduction information site. React + TypeScript (Vite) in `frontend/`, PHP API in `backend/api/`, PostgreSQL database.
 
-Currently, two official plugins are available:
+## Hosting
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+One Vercel project with two services, defined in `vercel.json`:
 
-## Expanding the ESLint configuration
+- `frontend`: the static site built by Vite.
+- `backend`: the PHP API, in a Docker container (`backend/Dockerfile`). It answers everything under `/api`.
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+The database is on Neon. `backend/database/schema.sql` creates all the tables.
 
-```js
-export default tseslint.config({
-  extends: [
-    // Remove ...tseslint.configs.recommended and replace with this
-    ...tseslint.configs.recommendedTypeChecked,
-    // Alternatively, use this for stricter rules
-    ...tseslint.configs.strictTypeChecked,
-    // Optionally, add this for stylistic rules
-    ...tseslint.configs.stylisticTypeChecked,
-  ],
-  languageOptions: {
-    // other options...
-    parserOptions: {
-      project: ['./tsconfig.node.json', './tsconfig.app.json'],
-      tsconfigRootDir: import.meta.dirname,
-    },
-  },
-})
+| Environment variable | What it is for |
+| --- | --- |
+| `DATABASE_URL` | Neon connection string. Use the direct one, not the pooled one |
+| `STRIPE_SECRET_KEY` | Stripe secret key (test mode) |
+| `BLOB_READ_WRITE_TOKEN` | Vercel Blob, where new photos are saved |
+
+## Run it on your computer
+
+You need Node, and PHP 8.2 with the `pdo_pgsql` and `curl` extensions.
+
+```bash
+psql "$DATABASE_URL" -f backend/database/schema.sql   # only the first time
+DATABASE_URL=... STRIPE_SECRET_KEY=... php -S localhost:8000 -t backend/api/public
+npm install
+API_URL=http://localhost:8000 npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Without `BLOB_READ_WRITE_TOKEN`, new photos are saved in `frontend/public/uploads`.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+To make a user an administrator:
 
-export default tseslint.config({
-  plugins: {
-    // Add the react-x and react-dom plugins
-    'react-x': reactX,
-    'react-dom': reactDom,
-  },
-  rules: {
-    // other rules...
-    // Enable its recommended typescript rules
-    ...reactX.configs['recommended-typescript'].rules,
-    ...reactDom.configs.recommended.rules,
-  },
-})
+```sql
+UPDATE usuarios SET "Tipo_Usuario" = 'admin' WHERE "Correo" = 'you@example.com';
 ```

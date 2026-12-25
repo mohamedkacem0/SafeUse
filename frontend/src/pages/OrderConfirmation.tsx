@@ -41,51 +41,38 @@ const OrderConfirmation: React.FC = () => {
   const location = useLocation();
   const state = location.state as LocationState | null;
 
-  console.log('OrderConfirmation.tsx: Received state:', state);  
-  console.log('OrderConfirmation.tsx: Received items:', state?.items);   
-
-  const [isOrderCreationAttempted, setIsOrderCreationAttempted] = useState(false);
+  // Order number from our database. null until the server has checked the payment
+  const [savedOrderId, setSavedOrderId] = useState<number | null>(null);
+  const [orderError, setOrderError] = useState<string | null>(null);
 
   useEffect(() => {
     const createOrderInBackend = async () => {
-      if (state && state.shippingAddress && !isOrderCreationAttempted) {
-        const { address, city, postalCode } = state.shippingAddress;
-  
+      if (!state?.shippingAddress) return;
+      const { address, city, postalCode } = state.shippingAddress;
 
-        setIsOrderCreationAttempted(true);  
-      
-        const payload = {
-          address: address,  
-          city: city,       
-          postalCode: postalCode  
-        };
-
-        try {
-          const response = await fetch('api/order/create', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(payload),
-            credentials: 'include',  
-          });
-
-          const responseData = await response.json();
-
-          if (response.ok) {
-            console.log('Order created successfully in backend:', responseData);
-       
-          } else {
-            console.error('Failed to create order in backend:', responseData.error || 'Unknown error');
-          }
-        } catch (error) {
-          console.error('Error calling create order API:', error);
+      try {
+        // Sending the same payment twice is safe: the server returns the same order
+        const response = await fetch('/api/order/create', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ paymentIntentId: state.orderId, address, city, postalCode }),
+          credentials: 'include',
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.error);
         }
+        setSavedOrderId(data.orderId);
+        window.dispatchEvent(new CustomEvent('cartUpdated'));
+      } catch (error) {
+        console.error('Error creating order:', error);
+        setOrderError((error instanceof Error && error.message) || 'We could not save your order.');
       }
     };
 
     createOrderInBackend();
-  }, [state]); 
+  }, [state]);
+
   if (!state) {
     return (
       <div className="flex flex-col min-h-screen">
@@ -102,7 +89,24 @@ const OrderConfirmation: React.FC = () => {
     );
   }
 
-  const { orderId, items, total, paymentDate, shippingAddress } = state;
+  if (orderError) {
+    return (
+      <div className="flex flex-col min-h-screen">
+        <Navbar links={navLinks} />
+        <main className="flex-grow container mx-auto px-4 py-8 text-center" role="alert">
+          <h1 className="text-2xl font-semibold text-red-600">Your order was not saved</h1>
+          <p className="mt-4">{orderError}</p>
+          <p className="mt-2 text-sm text-gray-600">Payment reference: {state.orderId}</p>
+          <Link to="/cart" className="mt-6 inline-block bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded">
+            Back to cart
+          </Link>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  const { items, total, paymentDate, shippingAddress } = state;
 
   return (
     <div className="flex flex-col min-h-screen bg-gray-50">
@@ -118,7 +122,7 @@ const OrderConfirmation: React.FC = () => {
           <div className="bg-gray-100 p-6 rounded-lg mb-8">
             <h2 className="text-xl font-semibold text-gray-700 mb-3">Order Summary</h2>
             <div className="space-y-2 text-sm text-gray-600">
-              <p><strong>Order number:</strong> {orderId}</p>
+              <p><strong>Order number:</strong> {savedOrderId ?? 'Saving your order...'}</p>
               <p><strong>Date:</strong> {new Date(paymentDate).toLocaleDateString('es-ES', { year: 'numeric', month: 'long', day: 'numeric' })} - {new Date(paymentDate).toLocaleTimeString('es-ES')}</p>
               <p className="text-lg font-bold text-gray-800"><strong>Total:</strong> {total.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}</p>
             </div>

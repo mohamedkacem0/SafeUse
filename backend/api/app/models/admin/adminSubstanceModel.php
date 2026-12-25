@@ -11,7 +11,7 @@ class AdminSubstanceModel {
 
         try {
             $pdo->beginTransaction();
-            $sqlSustancia = "INSERT INTO sustancias (Nombre, Imagen, Titulo, Formula) VALUES (:nombre, :imagen, :titulo, :formula)";
+            $sqlSustancia = 'INSERT INTO sustancias ("Nombre", "Imagen", "Titulo", "Formula") VALUES (:nombre, :imagen, :titulo, :formula)';
             $stmtSustancia = $pdo->prepare($sqlSustancia);
             $stmtSustancia->execute([
                 ':nombre'  => $data['Nombre'],
@@ -27,15 +27,15 @@ class AdminSubstanceModel {
                 error_log('Error creating substance: Failed to get lastInsertId for sustancias table.');
                 return false;
             }
-            $sqlDetalles = "INSERT INTO detalles_sustancia (
-                                ID_Sustancia, descripcion, metodos_consumo, efectos_deseados, 
+            $sqlDetalles = 'INSERT INTO detalles_sustancia (
+                                "ID_Sustancia", descripcion, metodos_consumo, efectos_deseados, 
                                 composicion, riesgos, interaccion_otras_sustancias, 
                                 reduccion_riesgos, legislacion
                             ) VALUES (
                                 :id_sustancia, :descripcion, :metodos_consumo, :efectos_deseados, 
                                 :composicion, :riesgos, :interaccion_otras_sustancias, 
                                 :reduccion_riesgos, :legislacion
-                            )";
+                            )';
             $stmtDetalles = $pdo->prepare($sqlDetalles);
             $stmtDetalles->execute([
                 ':id_sustancia'                 => $idSustancia,
@@ -64,7 +64,7 @@ class AdminSubstanceModel {
     public static function updateSubstance(int $id, array $data, ?array $imageFile): bool {
         $pdo = DB::getInstance()->conn();
         
-        $stmtCurrent = $pdo->prepare("SELECT Imagen FROM sustancias WHERE ID_Sustancia = :id");
+        $stmtCurrent = $pdo->prepare('SELECT "Imagen" FROM sustancias WHERE "ID_Sustancia" = :id');
         $stmtCurrent->bindParam(':id', $id, \PDO::PARAM_INT);
         $stmtCurrent->execute();
         $currentSubstance = $stmtCurrent->fetch(\PDO::FETCH_ASSOC);
@@ -81,13 +81,12 @@ class AdminSubstanceModel {
             $newImagePath = $oldImagePath; 
             if (isset($imageFile) && $imageFile['error'] === UPLOAD_ERR_OK) {
                 $folder = strtolower(preg_replace('/[^a-zA-Z0-9_-]/', '_', $data['Nombre']));
-                $fileName = Images::save($imageFile['tmp_name'], 'sustancias/' . $folder, uniqid('img_'));
-                if ($fileName === null) {
+                $newImagePath = Images::save($imageFile['tmp_name'], 'sustancias/' . $folder, 'img');
+                if ($newImagePath === null) {
                     throw new \RuntimeException('Imagen no válida o no se pudo guardar');
                 }
-                $newImagePath = "uploads/sustancias/$folder/$fileName";
             }
-            $sqlSustancias = "UPDATE sustancias SET Nombre = :Nombre, Titulo = :Titulo, Formula = :Formula, Imagen = :Imagen WHERE ID_Sustancia = :ID_Sustancia";
+            $sqlSustancias = 'UPDATE sustancias SET "Nombre" = :Nombre, "Titulo" = :Titulo, "Formula" = :Formula, "Imagen" = :Imagen WHERE "ID_Sustancia" = :ID_Sustancia';
             $stmtSustancias = $pdo->prepare($sqlSustancias);
             $stmtSustancias->bindParam(':Nombre', $data['Nombre']);
             $stmtSustancias->bindParam(':Titulo', $data['Titulo']);
@@ -96,13 +95,13 @@ class AdminSubstanceModel {
             $stmtSustancias->bindParam(':ID_Sustancia', $id, \PDO::PARAM_INT);
             $stmtSustancias->execute();
  
-            $stmtCheckDetails = $pdo->prepare("SELECT COUNT(*) FROM detalles_sustancia WHERE ID_Sustancia = :id");
+            $stmtCheckDetails = $pdo->prepare('SELECT COUNT(*) FROM detalles_sustancia WHERE "ID_Sustancia" = :id');
             $stmtCheckDetails->bindParam(':id', $id, \PDO::PARAM_INT);
             $stmtCheckDetails->execute();
             $detailsExist = $stmtCheckDetails->fetchColumn() > 0;
 
             if ($detailsExist) {
-                $sqlDetalles = "UPDATE detalles_sustancia SET 
+                $sqlDetalles = 'UPDATE detalles_sustancia SET 
                                     descripcion = :descripcion, 
                                     metodos_consumo = :metodos_consumo, 
                                     efectos_deseados = :efectos_deseados, 
@@ -111,10 +110,10 @@ class AdminSubstanceModel {
                                     interaccion_otras_sustancias = :interaccion_otras_sustancias, 
                                     reduccion_riesgos = :reduccion_riesgos, 
                                     legislacion = :legislacion
-                                WHERE ID_Sustancia = :ID_Sustancia";
+                                WHERE "ID_Sustancia" = :ID_Sustancia';
             } else {
-                $sqlDetalles = "INSERT INTO detalles_sustancia (ID_Sustancia, descripcion, metodos_consumo, efectos_deseados, composicion, riesgos, interaccion_otras_sustancias, reduccion_riesgos, legislacion) 
-                                VALUES (:ID_Sustancia, :descripcion, :metodos_consumo, :efectos_deseados, :composicion, :riesgos, :interaccion_otras_sustancias, :reduccion_riesgos, :legislacion)";
+                $sqlDetalles = 'INSERT INTO detalles_sustancia ("ID_Sustancia", descripcion, metodos_consumo, efectos_deseados, composicion, riesgos, interaccion_otras_sustancias, reduccion_riesgos, legislacion) 
+                                VALUES (:ID_Sustancia, :descripcion, :metodos_consumo, :efectos_deseados, :composicion, :riesgos, :interaccion_otras_sustancias, :reduccion_riesgos, :legislacion)';
             }
             
             $stmtDetalles = $pdo->prepare($sqlDetalles);
@@ -142,7 +141,7 @@ class AdminSubstanceModel {
 
             $pdo->commit();
             if ($newImagePath !== $oldImagePath) {
-                self::deleteImageFile($oldImagePath);
+                Images::delete(Images::substanceUrl($oldImagePath));
             }
             return true;
 
@@ -163,16 +162,16 @@ class AdminSubstanceModel {
         try {
             $pdo->beginTransaction();
  
-            $stmtSelectImage = $pdo->prepare("SELECT Imagen FROM sustancias WHERE ID_Sustancia = :id");
+            $stmtSelectImage = $pdo->prepare('SELECT "Imagen" FROM sustancias WHERE "ID_Sustancia" = :id');
             $stmtSelectImage->bindParam(':id', $id, PDO::PARAM_INT);
             $stmtSelectImage->execute();
             $substanceData = $stmtSelectImage->fetch(PDO::FETCH_ASSOC);
             $imagePathInDb = $substanceData ? $substanceData['Imagen'] : null;
-            $sqlDeleteDetails = "DELETE FROM detalles_sustancia WHERE ID_Sustancia = :id";
+            $sqlDeleteDetails = 'DELETE FROM detalles_sustancia WHERE "ID_Sustancia" = :id';
             $stmtDeleteDetails = $pdo->prepare($sqlDeleteDetails);
             $stmtDeleteDetails->bindParam(':id', $id, PDO::PARAM_INT);
             $stmtDeleteDetails->execute(); 
-            $sqlDeleteSubstance = "DELETE FROM sustancias WHERE ID_Sustancia = :id";
+            $sqlDeleteSubstance = 'DELETE FROM sustancias WHERE "ID_Sustancia" = :id';
             $stmtDeleteSubstance = $pdo->prepare($sqlDeleteSubstance);
             $stmtDeleteSubstance->bindParam(':id', $id, PDO::PARAM_INT);
             $stmtDeleteSubstance->execute();
@@ -184,7 +183,7 @@ class AdminSubstanceModel {
             }
  
             $pdo->commit();
-            self::deleteImageFile($imagePathInDb);
+            Images::delete(Images::substanceUrl($imagePathInDb ?? ''));
             return true;
 
         } catch (\PDOException $e) {
@@ -200,20 +199,6 @@ class AdminSubstanceModel {
             }
             error_log('Error general durante la eliminación de sustancia con ID ' . $id . ': ' . $e->getMessage());
             return false;
-        }
-    }
-
-    // Borra la imagen de una sustancia y su carpeta si se queda vacía
-    private static function deleteImageFile(?string $image): void {
-        if (!$image) {
-            return;
-        }
-        $path = Images::dir() . '/sustancias/' . Images::substancePath($image);
-        if (is_file($path)) {
-            unlink($path);
-            if (count(scandir(dirname($path))) === 2) {
-                rmdir(dirname($path));
-            }
         }
     }
 }
