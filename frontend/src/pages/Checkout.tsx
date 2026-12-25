@@ -27,7 +27,9 @@ interface Product {
   quantity: number;
   image?: string; 
 } 
-const stripePromise = loadStripe("pk_test_51RVEeLRsCw1rPgQ1kFV5WKJTolyxv34OHCwa8pYCTBoGKawMpRj4qk0cPW5ELFWW88zlmQO3H383OtlDHs3gIoGR00DOXUfYXH");
+// Public key of the same Stripe account as STRIPE_SECRET_KEY
+const stripeKey = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY;
+const stripePromise = stripeKey ? loadStripe(stripeKey) : null;
  
 interface ShippingAddressDetails {
   firstName: string;
@@ -303,8 +305,7 @@ export default function Checkout() {
     });
   }, [navigate, currentCartItems, currentOrderTotal]);
 
-  // If Stripe promise is not loaded or key is missing, show an error or loading state
-  if (!stripePromise || stripePromise.toString().includes("pk_test_51RVEeLRsCw1rPgQ1kFV5WKJTolyxv34OHCwa8pYCTBoGKawMpRj4qk0cPW5ELFWW88zlmQO3H383OtlDHs3gIoGR00DOXUfYXH")) {
+  if (!stripePromise) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-slate-50 text-red-600 p-8">
         Stripe is not configured correctly. Please provide a valid publishable key.
