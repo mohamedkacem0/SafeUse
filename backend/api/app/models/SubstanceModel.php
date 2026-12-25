@@ -16,7 +16,8 @@ class SubstanceModel
                 "Imagen",
                 "Titulo",
                 "Formula"
-         FROM sustancias'
+         FROM sustancias
+         ORDER BY "ID_Sustancia"'
     );
     
     $filas = $stmt->fetchAll(PDO::FETCH_ASSOC);

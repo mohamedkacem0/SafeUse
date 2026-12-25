@@ -11,7 +11,7 @@ class ShopModel
     {
         $pdo = DB::getInstance()->conn();
         $products = $pdo
-            ->query('SELECT * FROM productos')
+            ->query('SELECT * FROM productos ORDER BY "ID_Producto"')
             ->fetchAll(PDO::FETCH_ASSOC);
         $images = $pdo
             ->query('SELECT "ID_Producto", numero_imagen, url_imagen FROM imagenes_producto ORDER BY "ID_Producto", numero_imagen')
