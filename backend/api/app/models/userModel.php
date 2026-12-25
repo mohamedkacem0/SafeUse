@@ -60,6 +60,7 @@ class UserModel {
                 "Tipo_Usuario",
                 created_at
             FROM usuarios
+            ORDER BY "ID_Usuario"
         ';
         $stmt = $pdo->query($sql);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);

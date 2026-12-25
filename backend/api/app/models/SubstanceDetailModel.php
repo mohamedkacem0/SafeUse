@@ -19,7 +19,8 @@ class SubstanceDetailModel
                     interaccion_otras_sustancias,
                     reduccion_riesgos,
                     legislacion
-             FROM detalles_sustancia'
+             FROM detalles_sustancia
+             ORDER BY "ID_Sustancia"'
         );
 
         return $stmt->fetchAll(PDO::FETCH_ASSOC);

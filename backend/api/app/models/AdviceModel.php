@@ -11,7 +11,8 @@ class AdviceModel
         $pdo = DB::getInstance()->conn();
         $stmt = $pdo->query(
             'SELECT "ID_Advice", title, description, articulo, stage, created_at, updated_at
-             FROM advice'
+             FROM advice
+             ORDER BY "ID_Advice"'
         );
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
