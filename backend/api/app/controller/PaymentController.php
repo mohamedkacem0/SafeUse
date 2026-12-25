@@ -65,7 +65,12 @@ class PaymentController {
     }
 
     private static function setUpStripe(): void {
-        Stripe::setApiKey(Config::env('STRIPE_SECRET_KEY'));
+        $key = Config::env('STRIPE_SECRET_KEY');
+        // Es una tienda de demostración: nunca debe cobrar dinero real
+        if (!preg_match('/^(sk|rk)_test_/', $key)) {
+            throw new \Exception('STRIPE_SECRET_KEY is missing or is not a test key');
+        }
+        Stripe::setApiKey($key);
         Stripe::setApiVersion('2024-04-10');
     }
 }

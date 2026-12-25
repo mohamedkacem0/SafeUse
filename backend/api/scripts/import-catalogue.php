@@ -19,6 +19,8 @@ function readOldApi(string $route): array {
 }
 
 function insertRow(PDO $pdo, string $table, array $row): void {
+    // MySQL guardaba fechas vacías como 0000-00-00. Sin valor, PostgreSQL pone la fecha de hoy
+    $row = array_filter($row, fn($value) => $value !== null && !str_starts_with((string)$value, '0000-00-00'));
     $columns = '"' . implode('", "', array_keys($row)) . '"';
     $marks = implode(', ', array_fill(0, count($row), '?'));
     $pdo->prepare("INSERT INTO $table ($columns) VALUES ($marks)")->execute(array_values($row));
