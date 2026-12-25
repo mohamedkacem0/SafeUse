@@ -24,6 +24,7 @@ class ContactController
 
     public static function index(): void
     {
+        Response::requireAdmin();
         $all = ContactModel::getAll();
         Response::json($all, 200);
     }

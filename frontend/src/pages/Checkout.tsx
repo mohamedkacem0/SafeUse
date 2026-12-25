@@ -91,8 +91,6 @@ const CheckoutForm = ({ orderTotal, userName, initialCardName, onPaymentSuccess 
         },
         credentials: 'include', 
         body: JSON.stringify({
-          amount: Math.round(orderTotal * 100),  
-          currency: 'eur',  
           metadata: {
             customerName: userName || cardName,
             orderTotal: orderTotal.toFixed(2)
@@ -105,8 +103,8 @@ const CheckoutForm = ({ orderTotal, userName, initialCardName, onPaymentSuccess 
       console.log('PaymentIntentResult from backend:', paymentIntentResult);
 
       if (!response.ok || paymentIntentResult.error || !paymentIntentResult.clientSecret) {
-        setPaymentError(paymentIntentResult.error?.message || 'Failed to initialize payment. Please try again.');
-        console.error('Error initializing payment:', paymentIntentResult.error?.message || 'Response not OK or missing clientSecret.');
+        setPaymentError(paymentIntentResult.error || 'Failed to initialize payment. Please try again.');
+        console.error('Error initializing payment:', paymentIntentResult.error || 'Response not OK or missing clientSecret.');
         setProcessing(false);
         return;
       }

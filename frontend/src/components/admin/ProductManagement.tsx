@@ -127,11 +127,9 @@ export default function ProductManagement() {
   const handleDelete = async (id: number) => {
     if (window.confirm('¿Estás seguro de que quieres eliminar este producto?')) {
       try {
-        const response = await fetch(`http://localhost/tfg/SafeUse/backend/api/public/?route=api/admin/products/delete/${id}`, {
-          method: 'DELETE',
-          headers: {
-            'Authorization': `Bearer ${localStorage.getItem('adminToken')}`,
-          },
+        const response = await fetch(`/api/admin/products/${id}/delete`, {
+          method: 'POST',
+          credentials: 'include',
         });
 
         const result = await response.json();

@@ -22,8 +22,7 @@ class UserController {
         $password  = $data['password'] ?? '';
         $telefono  = filter_var($data['telefono']  ?? '', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
         $direccion = filter_var($data['direccion'] ?? '', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
-        $tipo      = in_array($data['tipo_usuario'] ?? '', ['usuario', 'admin'])
-                     ? $data['tipo_usuario'] : 'usuario';
+        $tipo      = 'usuario'; // nunca se acepta el rol que envía el navegador
 
         if (!$nombre || !$correo || !$password) {
             Response::json(['error' => 'Faltan datos obligatorios'], 400);
@@ -148,6 +147,7 @@ class UserController {
             return;
         }
 
+        Response::requireAdmin();
         $users = UserModel::getAll();
         Response::json(['users' => $users]);
     }

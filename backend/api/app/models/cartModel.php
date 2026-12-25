@@ -1,17 +1,11 @@
 <?php
 namespace App\Models;
 
+use App\Core\Images;
 use App\Core\DB;
 use PDO;
 
 class CartModel {
-    private static function baseUploadsUrl(): string {
-        return 'https://safeuse-lkde.onrender.com/uploads/productos/';
-    }
-
-    private static function isAbsolute(string $path): bool {
-        return str_starts_with($path, 'http://') || str_starts_with($path, 'https://');
-    }
     public static function getByUser(int $userId): array {
         $pdo = DB::getInstance()->conn();
         $stmt = $pdo->prepare(
@@ -30,16 +24,9 @@ class CartModel {
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         $out = [];
-        $base = self::baseUploadsUrl();
         foreach ($rows as $r) {
             $ruta = $r['url_imagen'] ?? '';
-            if ($ruta === '') {
-                $imgUrl = '';
-            } elseif (self::isAbsolute($ruta)) {
-                $imgUrl = $ruta . '.webp';
-            } else {
-                $imgUrl = $base . 'p' . (int)$r['product_id'] . '/' . ltrim($ruta, '/') . '.webp';
-            }
+            $imgUrl = $ruta === '' ? '' : Images::productUrl((int)$r['product_id'], $ruta);
             $out[] = [
                 'product_id'       => (int)$r['product_id'],
                 'quantity'         => (int)$r['quantity'],

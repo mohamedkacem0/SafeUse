@@ -364,7 +364,7 @@ export default function SubstancesManagement() {
             {editingSubstance && !newSubstanceImage && editingSubstance.Imagen && (
               <div className="mt-2">
                 <p className="text-sm text-gray-600 mb-1">Current Image:</p>
-                <img src={`/api/uploads/${editingSubstance.Imagen}`} alt={editingSubstance.Nombre} className="h-24 w-24 object-cover rounded-md shadow" />
+                <img src={editingSubstance.Imagen} alt={editingSubstance.Nombre} className="h-24 w-24 object-cover rounded-md shadow" />
               </div>
             )}
           </div>

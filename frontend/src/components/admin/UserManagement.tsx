@@ -87,7 +87,7 @@ export default function UserManagement() {
       created_at: item.created_at ?? item.createdAt ?? '',
       password: item.password ?? '',  
     }));
-  });
+  }, [refresh]);
 
   const users: UserRow[] = usersData ?? [];
 

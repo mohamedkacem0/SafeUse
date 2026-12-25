@@ -1,15 +1,12 @@
 <?php
 namespace App\Models;
 
+use App\Core\Images;
 use App\Core\DB;
 use PDO;
 
 class ShopModel
 { 
-    private static function baseUploadsUrl(): string
-    {
-        return 'https://safeuse-lkde.onrender.com/uploads/productos/';
-    }
     public static function getAll(): array
     {
         $pdo = DB::getInstance()->conn();
@@ -24,7 +21,6 @@ class ShopModel
             $mapImgs[(int)$img['ID_Producto']][] = $img;
         }
 
-        $uploadsBase = self::baseUploadsUrl();
         $out = [];
         foreach ($products as $prod) {
             $pid = (int)$prod['ID_Producto'];
@@ -32,12 +28,7 @@ class ShopModel
 
             $ordered = [];
             foreach ($imgs as $img) {
-                $num = (int)$img['numero_imagen'];
-                $ruta = $img['url_imagen'];
-                if (!self::isAbsolute($ruta)) {
-                    $ruta = $uploadsBase . 'p' . $pid . '/' . ltrim($ruta, '/');
-                }
-                $ordered[$num] = $ruta . '.webp';
+                $ordered[(int)$img['numero_imagen']] = Images::productUrl($pid, $img['url_imagen']);
             }
             ksort($ordered);
             $gallery = array_values($ordered);
@@ -74,15 +65,9 @@ class ShopModel
         $stmt->execute([$id]);
         $imgs = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-        $uploadsBase = self::baseUploadsUrl();
         $ordered = [];
         foreach ($imgs as $img) {
-            $num = (int)$img['numero_imagen'];
-            $ruta = $img['url_imagen'];
-            if (!self::isAbsolute($ruta)) {
-                $ruta = $uploadsBase . 'p' . $id . '/' . ltrim($ruta, '/');
-            }
-            $ordered[$num] = $ruta . '.webp';
+            $ordered[(int)$img['numero_imagen']] = Images::productUrl($id, $img['url_imagen']);
         }
         ksort($ordered);
         $gallery = array_values($ordered);
@@ -98,11 +83,5 @@ class ShopModel
             'Imagen_Principal' => $principal,
             'galeria'          => $gallery,
         ];
-    }
-
-    private static function isAbsolute(string $path): bool
-    {
-        return str_starts_with($path, 'http://')
-            || str_starts_with($path, 'https://');
     }
 }

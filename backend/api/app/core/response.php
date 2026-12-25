@@ -8,4 +8,14 @@ class Response {
         echo json_encode($data);
         exit;
     }
+
+    // Corta la petición si quien la hace no es administrador
+    public static function requireAdmin(): void {
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            session_start();
+        }
+        if (($_SESSION['user']['Tipo_Usuario'] ?? '') !== 'admin') {
+            self::json(['error' => 'No autorizado'], 403);
+        }
+    }
 }

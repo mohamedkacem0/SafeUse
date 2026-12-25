@@ -32,6 +32,7 @@ error_reporting(E_ALL);
 require_once __DIR__ . '/../app/core/config.php';
 require_once __DIR__ . '/../app/core/db.php';
 require_once __DIR__ . '/../app/core/response.php';
+require_once __DIR__ . '/../app/core/images.php';
 
 // Modelos públicos
 require_once __DIR__ . '/../app/models/ContactModel.php';
@@ -96,6 +97,7 @@ use App\Core\Response;
 // Router sencillo
 // ----------------------------------------------------------------------------
 $route = $_GET['route'] ?? '';
+$routeId = $orderId = $detailId = null;
 
 // Detectar si la ruta es “api/admin/contact/{id}” o “api/admin/advice/{id}”
 if (preg_match('#^api/admin/contact/(\d+)$#', $route, $matches)) {
@@ -122,7 +124,6 @@ if (preg_match('#^api/admin/contact/(\d+)$#', $route, $matches)) {
     $orderId   = (int)$m3[1];
 } else {
     $routeBase = $route;
-    $routeId   = null;
 }
 
 switch ($routeBase) {

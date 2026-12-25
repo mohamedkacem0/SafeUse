@@ -36,7 +36,7 @@ export default function Footer() {
               { name: 'Substances', path: '/sustancias' },
               { name: 'Advice', path: '/advice' },
               { name: 'Shop', path: '/Shop' },
-              { name: 'Contact', path: '/login' },
+              { name: 'Contact', path: '/contact' },
               { name: 'Log in/Sign up', path: '/login' },
             ]}/>
         </div>

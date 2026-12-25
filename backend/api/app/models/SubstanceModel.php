@@ -1,7 +1,8 @@
 <?php
 namespace App\Models;                       
 
-use App\Core\DB;                            
+use App\Core\DB;
+use App\Core\Images;
 use PDO;
 
 class SubstanceModel
@@ -20,10 +21,8 @@ class SubstanceModel
     
     $filas = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-    $baseUrl = 'https://safeuse-lkde.onrender.com/';
-
     foreach ($filas as &$fila) {
-        $fila['Imagen'] = $baseUrl . trim($fila['Imagen']);
+        $fila['Imagen'] = Images::substanceUrl($fila['Imagen'] ?? '');
     }
 
     return $filas;

@@ -7,10 +7,8 @@ interface FetchResult<T> {
   error: Error | null;
 }
 
-const API_BASE_URL = 'http://localhost/tfg/SafeUse/backend/api/public/index.php';
-
 export function useFetchData<T>(
-  route: string,
+  url: string,
   transform?: (json: any) => T,
   deps: any[] = []
 ): FetchResult<T> {
@@ -21,8 +19,6 @@ export function useFetchData<T>(
   useEffect(() => {
     let isMounted = true;
     setLoading(true);
-
-    const url = `${API_BASE_URL}?route=${route}`;
 
     fetch(url, { method: 'GET', credentials: 'include' })
       .then(async (res) => {
