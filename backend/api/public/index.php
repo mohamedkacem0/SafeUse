@@ -500,12 +500,6 @@ switch ($routeBase) {
         }
         break;
 
-    // Temporal: copia única del catálogo antiguo
-    case 'api/import-catalogue':
-        require_once __DIR__ . '/../scripts/import-catalogue.php';
-        importCatalogue();
-        break;
-
     default:
         Response::json(['error' => 'Ruta no encontrada.'], 404);
         break;
