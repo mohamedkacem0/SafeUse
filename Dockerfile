@@ -13,9 +13,9 @@ RUN docker-php-ext-install pdo pdo_mysql
 COPY backend/api/ /var/www/html/
 
 # Crear directorio de subidas y asignar permisos
-RUN mkdir -p /var/www/html/uploads/sustancias && \
-    chown -R www-data:www-data /var/www/html/uploads && \
-    chmod -R 775 /var/www/html/uploads
+RUN mkdir -p /var/www/html/public/uploads/sustancias && \
+    chown -R www-data:www-data /var/www/html/public/uploads && \
+    chmod -R 775 /var/www/html/public/uploads
 
 EXPOSE 80
 

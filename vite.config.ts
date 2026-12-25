@@ -10,7 +10,8 @@ export default defineConfig({
     allowedHosts: ['safeuse.onrender.com', 'safeuse-lkde.onrender.com'],
     proxy: {
       '/api': {
-        target: 'https://safeuse-lkde.onrender.com',
+        // API_URL=http://localhost:8000 npm run dev  -> usa un backend local
+        target: process.env.API_URL || 'https://safeuse-lkde.onrender.com',
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api\/(.+)/, '?route=api/$1'),
       },

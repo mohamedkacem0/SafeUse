@@ -2,6 +2,7 @@
 namespace App\Models\Admin;
 
 use App\Core\DB;
+use App\Core\Images;
 use PDO;
 
 class AdminSubstanceModel {
@@ -63,7 +64,7 @@ class AdminSubstanceModel {
     public static function updateSubstance(int $id, array $data, ?array $imageFile): bool {
         $pdo = DB::getInstance()->conn();
         
-        $stmtCurrent = $pdo->prepare("SELECT Nombre, Imagen FROM sustancias WHERE ID_Sustancia = :id");
+        $stmtCurrent = $pdo->prepare("SELECT Imagen FROM sustancias WHERE ID_Sustancia = :id");
         $stmtCurrent->bindParam(':id', $id, \PDO::PARAM_INT);
         $stmtCurrent->execute();
         $currentSubstance = $stmtCurrent->fetch(\PDO::FETCH_ASSOC);
@@ -74,66 +75,17 @@ class AdminSubstanceModel {
         }
 
         $oldImagePath = $currentSubstance['Imagen'];
-        $currentNombreForPath = $currentSubstance['Nombre'];
 
         $pdo->beginTransaction();
         try {
             $newImagePath = $oldImagePath; 
             if (isset($imageFile) && $imageFile['error'] === UPLOAD_ERR_OK) {
-                $nombreForFolder = $data['Nombre'] ?? $currentNombreForPath; 
-                $sanitizedName = preg_replace('/[^a-zA-Z0-9_-]/', '_', $nombreForFolder);
-                $targetDir = __DIR__ . '/../../../../uploads/sustancias/' . $sanitizedName . '/';
-
-                if (!is_dir($targetDir)) {
-                    if (!mkdir($targetDir, 0777, true) && !is_dir($targetDir)) {
-                        throw new \RuntimeException(sprintf('Directory \"%s\" was not created', $targetDir));
-                    }
+                $folder = strtolower(preg_replace('/[^a-zA-Z0-9_-]/', '_', $data['Nombre']));
+                $fileName = Images::save($imageFile['tmp_name'], 'sustancias/' . $folder, uniqid('img_'));
+                if ($fileName === null) {
+                    throw new \RuntimeException('Imagen no válida o no se pudo guardar');
                 }
-
-                $imageFileType = strtolower(pathinfo($imageFile['name'], PATHINFO_EXTENSION));
-                $newFileName = uniqid('img_', true) . '.' . $imageFileType;
-                $targetFilePath = $targetDir . $newFileName;
-
-                if (move_uploaded_file($imageFile['tmp_name'], $targetFilePath)) {
-                    $newImagePath = $sanitizedName . '/' . $newFileName;
-
-                    if ($oldImagePath && $oldImagePath !== $newImagePath && file_exists(__DIR__ . '/../../../../' . $oldImagePath)) {
-                        unlink(__DIR__ . '/../../../../' . $oldImagePath);
-                    }
-                } else {
-                    $pdo->rollBack();
-                    error_log('Failed to move uploaded image for substance ID: ' . $id);
-                    return false;
-                }
-            } else {
-            //  If Nombre changed, move existing image to new folder based on new Nombre.
-                if (isset($data['Nombre']) && $data['Nombre'] !== $currentNombreForPath && !empty($oldImagePath)) {
-                    $newNombreForFolder = $data['Nombre'];
-                    $newSanitizedName = preg_replace('/[^a-zA-Z0-9_-]/', '_', $newNombreForFolder);
-                    $newTargetDir = __DIR__ . '/../../../../uploads/sustancias/' . $newSanitizedName . '/';
-                    $oldFileName = basename($oldImagePath);
-                    $newPotentialPathInDB = 'uploads/sustancias/' . $newSanitizedName . '/' . $oldFileName;
-                    $newAbsoluteTargetPath = $newTargetDir . $oldFileName;
-                    $oldAbsoluteSourcePath = __DIR__ . '/../../../../' . $oldImagePath;
-
-                    if (file_exists($oldAbsoluteSourcePath)) {
-                        if (!is_dir($newTargetDir)) {
-                            if (!mkdir($newTargetDir, 0777, true) && !is_dir($newTargetDir)) {
-                               throw new \RuntimeException(sprintf('Directory \"%s\" was not created for image move', $newTargetDir));
-                            }
-                        }
-                        if (rename($oldAbsoluteSourcePath, $newAbsoluteTargetPath)) {
-                            $newImagePath = $newPotentialPathInDB;
-                            $oldSanitizedNameForDir = preg_replace('/[^a-zA-Z0-9_-]/', '_', $currentNombreForPath);
-                            $oldDir = __DIR__ . '/../../../../uploads/sustancias/' . $oldSanitizedNameForDir . '/';
-                            if (is_dir($oldDir) && count(scandir($oldDir)) == 2) { 
-                                rmdir($oldDir);
-                            }
-                        } else {
-                            error_log("Failed to move image from $oldAbsoluteSourcePath to $newAbsoluteTargetPath for substance ID $id when name changed.");
-                        }
-                    }
-                }
+                $newImagePath = "uploads/sustancias/$folder/$fileName";
             }
             $sqlSustancias = "UPDATE sustancias SET Nombre = :Nombre, Titulo = :Titulo, Formula = :Formula, Imagen = :Imagen WHERE ID_Sustancia = :ID_Sustancia";
             $stmtSustancias = $pdo->prepare($sqlSustancias);
@@ -189,6 +141,9 @@ class AdminSubstanceModel {
             $stmtDetalles->execute();
 
             $pdo->commit();
+            if ($newImagePath !== $oldImagePath) {
+                self::deleteImageFile($oldImagePath);
+            }
             return true;
 
         } catch (\PDOException $e) {
@@ -208,12 +163,11 @@ class AdminSubstanceModel {
         try {
             $pdo->beginTransaction();
  
-            $stmtSelectImage = $pdo->prepare("SELECT Imagen, Nombre FROM sustancias WHERE ID_Sustancia = :id");
+            $stmtSelectImage = $pdo->prepare("SELECT Imagen FROM sustancias WHERE ID_Sustancia = :id");
             $stmtSelectImage->bindParam(':id', $id, PDO::PARAM_INT);
             $stmtSelectImage->execute();
             $substanceData = $stmtSelectImage->fetch(PDO::FETCH_ASSOC);
             $imagePathInDb = $substanceData ? $substanceData['Imagen'] : null;
-            $substanceName = $substanceData ? $substanceData['Nombre'] : null; 
             $sqlDeleteDetails = "DELETE FROM detalles_sustancia WHERE ID_Sustancia = :id";
             $stmtDeleteDetails = $pdo->prepare($sqlDeleteDetails);
             $stmtDeleteDetails->bindParam(':id', $id, PDO::PARAM_INT);
@@ -229,32 +183,8 @@ class AdminSubstanceModel {
                 return false;
             }
  
-            if ($imagePathInDb) {
-                $fullImagePath = $_SERVER['DOCUMENT_ROOT'] . '/TFG/SafeUse/' . $imagePathInDb;
-                if (file_exists($fullImagePath) && is_file($fullImagePath)) {
-                    if (!unlink($fullImagePath)) {
-                        error_log("No se pudo eliminar el archivo de imagen: $fullImagePath");
-                         
-                    }
-                }
- 
-                if ($substanceName) {
-                    $substanceFolderName = strtolower(preg_replace('/[^a-zA-Z0-9_-]+/', '', str_replace(' ', '_', $substanceName)));
-                    $substanceDirectory = $_SERVER['DOCUMENT_ROOT'] . 'https://safeuse-lkde.onrender.com/uploads/sustancias/' . $substanceFolderName;
-                    
-                    if (is_dir($substanceDirectory)) {
-                     
-                        $items = array_diff(scandir($substanceDirectory), ['.', '..']);
-                        if (empty($items)) {
-                            if (!rmdir($substanceDirectory)) {
-                                error_log("No se pudo eliminar el directorio vacío: $substanceDirectory");
-                            }
-                        }
-                    }
-                }
-            }
-
             $pdo->commit();
+            self::deleteImageFile($imagePathInDb);
             return true;
 
         } catch (\PDOException $e) {
@@ -270,6 +200,20 @@ class AdminSubstanceModel {
             }
             error_log('Error general durante la eliminación de sustancia con ID ' . $id . ': ' . $e->getMessage());
             return false;
+        }
+    }
+
+    // Borra la imagen de una sustancia y su carpeta si se queda vacía
+    private static function deleteImageFile(?string $image): void {
+        if (!$image) {
+            return;
+        }
+        $path = Images::dir() . '/sustancias/' . Images::substancePath($image);
+        if (is_file($path)) {
+            unlink($path);
+            if (count(scandir(dirname($path))) === 2) {
+                rmdir(dirname($path));
+            }
         }
     }
 }

@@ -3,6 +3,7 @@ namespace App\Controllers;
 
 use App\Models\OrderModel;
 use App\Models\CartModel;
+use App\Core\Config;
 use App\Core\DB;
 use App\Core\Response;
 use PDOException;
@@ -47,10 +48,7 @@ class OrderController {
         $pdo = DB::getInstance()->conn();
         try {
             $pdo->beginTransaction();
-            $totalOrderPrice = 0;
-            foreach ($cartItems as $item) {
-                $totalOrderPrice += (float)$item['Precio'] * (int)$item['quantity'];
-            }
+            $totalOrderPrice = Config::totalWithVat($cartItems);
 
             $orderId = OrderModel::create($userId, $direccionEntrega, $estadoPedido, $totalOrderPrice, $pdo);
             if (!$orderId) {

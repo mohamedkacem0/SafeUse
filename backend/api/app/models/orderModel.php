@@ -1,20 +1,12 @@
 <?php
 namespace App\Models;
 
+use App\Core\Images;
 use App\Core\DB;
 use PDO;
 use PDOException;
 
 class OrderModel {
-    private static function baseUploadsUrl(): string
-    {
-        return 'https://safeuse-lkde.onrender.com/uploads/productos/';
-    }
-    private static function isAbsolute(string $path): bool
-    {
-        return str_starts_with($path, 'http://')
-            || str_starts_with($path, 'https://');
-    }
     public static function create(int $userId, string $direccionEntrega, string $estadoPedido, float $precioTotalPedido, PDO $pdo): int|false {
         $sql = "INSERT INTO pedidos (ID_Usuario, Fecha_Pedido, Estado_Pedido, Direccion_entrega, precio_total) 
                 VALUES (:user_id, NOW(), :estado_pedido, :direccion_entrega, :precio_total_pedido)";
@@ -77,17 +69,12 @@ class OrderModel {
             $stmtDetails->execute();
             $detailsRaw = $stmtDetails->fetchAll(PDO::FETCH_ASSOC);
             $detailsProcessed = [];
-            $uploadsBase = self::baseUploadsUrl();
 
             foreach ($detailsRaw as $detail) {
                 $processedDetail = $detail;
-                if (!empty($processedDetail['ImagenProducto']) && !self::isAbsolute($processedDetail['ImagenProducto'])) {
-                    // Construct the path: base_url + p<ID_Producto> + / + <url_imagen_from_db> + .webp
-                    $imagePath = $uploadsBase . 'p' . $processedDetail['ID_Producto'] . '/' . ltrim($processedDetail['ImagenProducto'], '/') . '.webp';
-                    $processedDetail['ImagenProducto'] = $imagePath;
-                } elseif (empty($processedDetail['ImagenProducto'])) {
-                    $processedDetail['ImagenProducto'] = null; 
-                }
+                $processedDetail['ImagenProducto'] = empty($detail['ImagenProducto'])
+                    ? null
+                    : Images::productUrl((int)$detail['ID_Producto'], $detail['ImagenProducto']);
                 $detailsProcessed[] = $processedDetail;
             }
             

@@ -6,7 +6,9 @@ require_once __DIR__ . '/../../lib/stripe-php-17.3.0/init.php';
 use Stripe\Stripe;
 use Stripe\PaymentIntent;
 use Stripe\Exception\ApiErrorException;
-use App\Core\Response; 
+use App\Core\Config;
+use App\Core\Response;
+use App\Models\CartModel; 
 
 class PaymentController {
 
@@ -16,17 +18,21 @@ class PaymentController {
             return;
         }
 
-        $input = json_decode(file_get_contents('php://input'), true);
-
-        $amount = $input['amount'] ?? null;
-        $currency = $input['currency'] ?? 'eur';
-
-        if (empty($amount) || !is_numeric($amount) || $amount <= 0) {
-            Response::json(['error' => 'Invalid amount provided'], 400);
+        session_start();
+        if (empty($_SESSION['user']['ID_Usuario'])) {
+            Response::json(['error' => 'Please log in to pay.'], 401);
             return;
         }
 
-       $stripeSecretKey = 'sk_test_51RVEeLRsCw1rPgQ1qiyHOVPLgCTCVPcHWPEhdzpaI8t2zHNI1jAT16dzW3O2SsYzyklrZsqdaydOwQj3XgFcr6XV00nnZJVzUM'; // <-- ¡REEMPLAZA ESTO!
+        // El importe se calcula con el carrito guardado, no con lo que envía el navegador
+        $cartItems = CartModel::getByUser((int)$_SESSION['user']['ID_Usuario']);
+        if (empty($cartItems)) {
+            Response::json(['error' => 'Your cart is empty.'], 400);
+            return;
+        }
+        $amount = (int)round(Config::totalWithVat($cartItems) * 100); // en céntimos
+
+        $stripeSecretKey = Config::env('STRIPE_SECRET_KEY', 'sk_test_51RVEeLRsCw1rPgQ1qiyHOVPLgCTCVPcHWPEhdzpaI8t2zHNI1jAT16dzW3O2SsYzyklrZsqdaydOwQj3XgFcr6XV00nnZJVzUM');
 
         Stripe::setApiKey($stripeSecretKey);
         Stripe::setApiVersion('2024-04-10'); 
@@ -34,7 +40,7 @@ class PaymentController {
         try {
             $paymentIntent = PaymentIntent::create([
                 'amount' => $amount,
-                'currency' => $currency,
+                'currency' => 'eur',
                 'payment_method_types' => ['card'],
             ]);
 

@@ -2,12 +2,11 @@
 namespace App\Models\Admin;
 
 use App\Core\DB;
+use App\Core\Images;
 use PDO;
 
 class AdminProductModel
 {
-    private static $uploadsDir = __DIR__ . '/../../../../uploads/productos/';
-
     public static function getAll(): array
     {
         $pdo = DB::getInstance()->conn();
@@ -98,9 +97,10 @@ class AdminProductModel
                 $oldImgQuery = $pdo->prepare("SELECT url_imagen FROM imagenes_producto WHERE ID_Producto = ?");
                 $oldImgQuery->execute([$id]);
                 $oldPhysicalFiles = $oldImgQuery->fetchAll(PDO::FETCH_COLUMN);
-                $productImageDir = self::$uploadsDir . 'p' . $id . '/';
+                $productImageDir = Images::dir() . '/productos/p' . $id . '/';
                 if (!empty($oldPhysicalFiles)) {
-                    foreach ($oldPhysicalFiles as $oldFile) {
+                    // Las nuevas pueden llamarse igual que las antiguas: esas no se borran
+                    foreach (array_diff($oldPhysicalFiles, $newImageFilenames) as $oldFile) {
                         $filePath = $productImageDir . $oldFile;
                         if (file_exists($filePath)) {
                             unlink($filePath);
@@ -145,7 +145,7 @@ class AdminProductModel
             $success = $stmt_prod->execute([$id]);
 
             if ($success) {
-                $productImageDir = self::$uploadsDir . 'p' . $id . '/';
+                $productImageDir = Images::dir() . '/productos/p' . $id . '/';
                 foreach ($imagesToDelete as $imageFile) {
                     $filePath = $productImageDir . $imageFile;
                     if (file_exists($filePath)) {

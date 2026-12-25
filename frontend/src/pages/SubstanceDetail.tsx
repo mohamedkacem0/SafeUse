@@ -31,7 +31,7 @@ export default function SubstanceDetail() {
         );
         const substances: any[] = await resSubstances.json();
         const substance = substances.find(
-          (s) => s.Nombre.toLowerCase() === slug?.toLowerCase()
+          (s) => s.Nombre.toLowerCase().replace(/\s+/g, '-') === slug?.toLowerCase()
         );
         if (!substance) throw new Error("Sustancia no encontrada");
 

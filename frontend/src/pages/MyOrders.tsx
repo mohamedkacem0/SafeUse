@@ -144,7 +144,7 @@ const MyOrders: React.FC = () => {
                       <p className="text-lg sm:text-xl font-semibold">
                         Total: {order.Total_Pedido !== null && !isNaN(Number(order.Total_Pedido))
                                 ? Number(order.Total_Pedido).toLocaleString('en-US', { style: 'currency', currency: 'EUR' })
-                                : order.detalles.reduce((sum, item) => sum + (item.Precio_total || 0), 0).toLocaleString('en-US', { style: 'currency', currency: 'EUR' })}
+                                : order.detalles.reduce((sum, item) => sum + Number(item.Precio_total), 0).toLocaleString('en-US', { style: 'currency', currency: 'EUR' })}
                       </p>
                       <span 
                         className={`px-3 py-1 text-xs sm:text-sm font-semibold rounded-full mt-1 inline-block ${ 
@@ -176,11 +176,11 @@ const MyOrders: React.FC = () => {
                           <p className="font-semibold text-gray-800 text-sm sm:text-base">{item.NombreProducto}</p>
                           <p className="text-xs sm:text-sm text-gray-600">Quantity: {item.Cantidad}</p>
                           <p className="text-xs sm:text-sm text-gray-500">
-                            Unit Price: {item.Precio_Unitario.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}
+                            Unit Price: {Number(item.Precio_Unitario).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}
                           </p>
                         </div>
                         <p className="font-semibold text-gray-700 text-sm sm:text-base">
-                          {item.Precio_total.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}
+                          {Number(item.Precio_total).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}
                         </p>
                       </li>
                     ))}

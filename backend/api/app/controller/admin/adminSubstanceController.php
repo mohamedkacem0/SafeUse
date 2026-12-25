@@ -2,6 +2,7 @@
 namespace App\Controllers\Admin;
 
 use App\Models\Admin\AdminSubstanceModel;
+use App\Core\Images;
 use App\Core\Response;
 
 class AdminSubstanceController {
@@ -45,14 +46,13 @@ class AdminSubstanceController {
         $reduccion_riesgos = trim($_POST['reduccion_riesgos'] ?? '');
         $legislacion = trim($_POST['legislacion'] ?? '');
 
-        $file = $_FILES['Imagen'];
+        $file = $_FILES['Imagen'] ?? ['error' => UPLOAD_ERR_NO_FILE];
         $imagePathForDb = '';
 
         if ($file['error'] === UPLOAD_ERR_OK) {
-            $allowedMimes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
             $maxFileSize = 5 * 1024 * 1024; // 5 MB
 
-            if (!in_array($file['type'], $allowedMimes)) {
+            if (Images::extension($file['tmp_name']) === null) {
                 Response::json(['error' => 'Tipo de archivo no permitido. Solo JPG, PNG, GIF, WEBP.'], 400);
                 return;
             }
@@ -62,30 +62,12 @@ class AdminSubstanceController {
                 return;
             }
             $substanceFolderName = strtolower(preg_replace('/[^a-zA-Z0-9_-]+/', '', str_replace(' ', '_', $nombreSustancia)));
-            $originalFileName = basename($file['name']);
-            $sanitizedFileName = preg_replace('/[^a-zA-Z0-9._-]+/', '', $originalFileName);
-            
-            if (empty($sanitizedFileName)) {
-                $sanitizedFileName = 'image.' . pathinfo($originalFileName, PATHINFO_EXTENSION);
-            }
-            $baseUploadDir = $_SERVER['DOCUMENT_ROOT'] . '/tmp/uploads/sustancias/'; 
-            $targetDir = $baseUploadDir . $substanceFolderName . '/';
-
-            if (!is_dir($targetDir)) {
-                if (!mkdir($targetDir, 0777, true)) {
-                    Response::json(['error' => 'No se pudo crear el directorio para la sustancia: ' . $targetDir], 500);
-                    return;
-                }
-            }
-
-            $targetFilePath = $targetDir . $sanitizedFileName;
-            
-            if (move_uploaded_file($file['tmp_name'], $targetFilePath)) {
-                $imagePathForDb = $substanceFolderName . '/' . $sanitizedFileName;
-            } else {
-                Response::json(['error' => 'Error al mover el archivo subido.'], 500);
+            $fileName = Images::save($file['tmp_name'], 'sustancias/' . $substanceFolderName, uniqid('img_'));
+            if ($fileName === null) {
+                Response::json(['error' => 'Error al guardar la imagen.'], 500);
                 return;
             }
+            $imagePathForDb = 'uploads/sustancias/' . $substanceFolderName . '/' . $fileName;
         } else {
             Response::json(['error' => 'Error en la subida del archivo: ' . $file['error']], 400);
             return;

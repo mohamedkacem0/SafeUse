@@ -261,7 +261,7 @@ export default function LoginSignup() {
                     onChange={(e) => setSign({ ...sign, agreedToTerms: e.target.checked })}
                     required
                   />
-                                    <span>By creating an account, you agree to our <a href="/terms" className="text-emerald-600 hover:underline">Terms of Service</a> and <a href="/privacy" className="text-emerald-600 hover:underline">Privacy Policy</a>.</span>
+                                    <span>By creating an account, you agree to our <a href="/LegalTerms" className="text-emerald-600 hover:underline">Terms of Service</a> and <a href="/PrivacyPolicy" className="text-emerald-600 hover:underline">Privacy Policy</a>.</span>
                 </label>
               </div>
 

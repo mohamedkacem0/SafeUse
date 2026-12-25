@@ -2,27 +2,21 @@
 namespace App\Controllers\Admin;
 
 use App\Models\Admin\AdminProductModel;
+use App\Core\Images;
 use App\Core\Response;
 
 class AdminProductController
 {
-    private static function getBaseUploadPath(): string
-    {
-        $renderPath = getenv('UPLOAD_PATH');
-        if ($renderPath) {
-            return rtrim($renderPath, '/') . '/productos/';
-        }
-        return __DIR__ . '/../../../../../uploads/productos/';
-    }
-
     public static function index(): void
     {
+        Response::requireAdmin();
         $products = AdminProductModel::getAll();
         Response::json($products);
     }
 
     public static function show(int $id): void
     {
+        Response::requireAdmin();
         $product = AdminProductModel::getById($id);
         if ($product) {
             Response::json($product);
@@ -33,10 +27,16 @@ class AdminProductController
 
     public static function store(): void
     {
+        Response::requireAdmin();
         $data = $_POST;
 
         if (empty($data['Nombre']) || !isset($data['Precio']) || !isset($data['Stock']) || !isset($data['Descripcion'])) {
             Response::json(['error' => 'Faltan datos requeridos.'], 400);
+            return;
+        }
+
+        if (!self::imagesAreValid()) {
+            Response::json(['error' => 'Solo se permiten imágenes JPG, PNG, GIF o WEBP.'], 400);
             return;
         }
 
@@ -65,8 +65,14 @@ class AdminProductController
 
     public static function update(int $id): void
     {
+        Response::requireAdmin();
         $data = $_POST;
         $newImageFilenames = null;
+
+        if (!self::imagesAreValid()) {
+            Response::json(['error' => 'Solo se permiten imágenes JPG, PNG, GIF o WEBP.'], 400);
+            return;
+        }
 
         if (isset($_FILES['imagenes']['name']) && !empty($_FILES['imagenes']['name'][0])) {
             $newImageFilenames = self::handleImageUploads($id, $_FILES['imagenes']);
@@ -87,6 +93,7 @@ class AdminProductController
 
     public static function destroy(int $id): void
     {
+        Response::requireAdmin();
         $success = AdminProductModel::delete($id);
         if ($success) {
             Response::json(['message' => 'Producto eliminado con éxito']);
@@ -95,37 +102,31 @@ class AdminProductController
         }
     }
 
+    // Comprueba todas las imágenes antes de guardar ninguna
+    private static function imagesAreValid(): bool
+    {
+        foreach ($_FILES['imagenes']['tmp_name'] ?? [] as $tmpFile) {
+            if ($tmpFile !== '' && Images::extension($tmpFile) === null) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private static function handleImageUploads(int $productId, array $files): array|false
     {
         $savedFilenames = [];
-        $productImageDir = rtrim(self::getBaseUploadPath(), '/') . '/p' . $productId . '/';
-
-        if (!is_dir($productImageDir)) {
-            if (!mkdir($productImageDir, 0777, true)) {
-                error_log("Failed to create directory: " . $productImageDir);
-                return false;
-            }
-        }
-
-        $imageCounter = 1;
-        foreach ($files['tmp_name'] as $key => $tmp_name) {
-            if (empty($tmp_name) || $files['error'][$key] !== UPLOAD_ERR_OK) {
+        foreach ($files['tmp_name'] as $key => $tmpFile) {
+            if (empty($tmpFile) || $files['error'][$key] !== UPLOAD_ERR_OK) {
                 continue;
             }
-
-            $fileExtension = pathinfo($files['name'][$key], PATHINFO_EXTENSION);
-            $newFileName = 'p' . $productId . '_' . $imageCounter . '.' . $fileExtension;
-            $destination = $productImageDir . $newFileName;
-
-            if (move_uploaded_file($tmp_name, $destination)) {
-                $savedFilenames[] = $newFileName;
-                $imageCounter++;
-            } else {
-                error_log("Failed to move uploaded file to: " . $destination);
+            $number = count($savedFilenames) + 1;
+            $fileName = Images::save($tmpFile, "productos/p$productId", "p{$productId}_$number");
+            if ($fileName === null) {
                 return false;
             }
+            $savedFilenames[] = $fileName;
         }
-
         return $savedFilenames;
     }
 }

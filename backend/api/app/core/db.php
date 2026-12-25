@@ -9,16 +9,17 @@ class DB {
     private function __construct() {
         try {
             $this->conn = new PDO(
-                Config::DSN,
-                Config::DB_USER,
-                Config::DB_PASS,
+                Config::env('DB_DSN', Config::DSN),
+                Config::env('DB_USER', Config::DB_USER),
+                Config::env('DB_PASS', Config::DB_PASS),
                 [
                     PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
                     PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
                 ]
             );
         } catch (PDOException $e) {
-            die('DB connection error: ' . $e->getMessage());
+            error_log('DB connection error: ' . $e->getMessage());
+            Response::json(['error' => 'No se pudo conectar con la base de datos'], 500);
         }
     } 
     public static function getInstance(): self {

@@ -28,7 +28,7 @@ const CookieBanner = () => {
         <div className="mb-4 md:mb-0 md:mr-4">
           <p className="text-sm">
             We use cookies to enhance your experience on our website. By clicking "Accept", you consent to our use of cookies.
-            <a href="/privacy-policy" className="text-blue-300 hover:text-blue-200 ml-1 underline">Learn more</a>
+            <a href="/PrivacyPolicy" className="text-blue-300 hover:text-blue-200 ml-1 underline">Learn more</a>
           </p>
         </div>
         <div className="flex space-x-4">
