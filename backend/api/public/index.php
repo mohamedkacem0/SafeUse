@@ -5,8 +5,8 @@ ini_set('display_startup_errors', 1);
 error_reporting(E_ALL);
 
 // CORS headers
+// En Vercel la web y la API comparten dominio, así que solo hace falta para desarrollo
 $allowed_origins = [
-    'https://safeuse.onrender.com',
     'http://localhost:5173'
 ];
 $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
@@ -33,6 +33,8 @@ require_once __DIR__ . '/../app/core/config.php';
 require_once __DIR__ . '/../app/core/db.php';
 require_once __DIR__ . '/../app/core/response.php';
 require_once __DIR__ . '/../app/core/images.php';
+require_once __DIR__ . '/../app/core/session.php';
+App\Core\DbSession::register();
 
 // Modelos públicos
 require_once __DIR__ . '/../app/models/ContactModel.php';
@@ -96,6 +98,13 @@ use App\Core\Response;
 // ----------------------------------------------------------------------------
 // Router sencillo
 // ----------------------------------------------------------------------------
+// La URL puede llegar de dos formas:
+//   /?route=api/producto&id=1   (proxy de Vite en desarrollo)
+//   /api/producto&id=1          (Vercel)
+$uri = ltrim($_SERVER['REQUEST_URI'], '/');
+if (!isset($_GET['route']) && str_starts_with($uri, 'api/')) {
+    parse_str('route=' . str_replace('?', '&', $uri), $_GET);
+}
 $route = $_GET['route'] ?? '';
 $routeId = $orderId = $detailId = null;
 

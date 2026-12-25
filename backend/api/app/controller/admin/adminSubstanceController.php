@@ -62,12 +62,11 @@ class AdminSubstanceController {
                 return;
             }
             $substanceFolderName = strtolower(preg_replace('/[^a-zA-Z0-9_-]+/', '', str_replace(' ', '_', $nombreSustancia)));
-            $fileName = Images::save($file['tmp_name'], 'sustancias/' . $substanceFolderName, uniqid('img_'));
-            if ($fileName === null) {
+            $imagePathForDb = Images::save($file['tmp_name'], 'sustancias/' . $substanceFolderName, 'img');
+            if ($imagePathForDb === null) {
                 Response::json(['error' => 'Error al guardar la imagen.'], 500);
                 return;
             }
-            $imagePathForDb = 'uploads/sustancias/' . $substanceFolderName . '/' . $fileName;
         } else {
             Response::json(['error' => 'Error en la subida del archivo: ' . $file['error']], 400);
             return;

@@ -10,7 +10,7 @@ class AdviceModel
     {
         $pdo = DB::getInstance()->conn();
         $stmt = $pdo->query(
-            'SELECT ID_Advice, title, description, articulo, stage, created_at, updated_at
+            'SELECT "ID_Advice", title, description, articulo, stage, created_at, updated_at
              FROM advice'
         );
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -20,9 +20,9 @@ class AdviceModel
     {
         $pdo = DB::getInstance()->conn();
         $stmt = $pdo->prepare(
-            'SELECT ID_Advice, title, description, articulo, stage, created_at, updated_at
+            'SELECT "ID_Advice", title, description, articulo, stage, created_at, updated_at
              FROM advice
-             WHERE ID_Advice = :id'
+             WHERE "ID_Advice" = :id'
         );
         $stmt->execute([':id' => $id]);
         $data = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -54,7 +54,7 @@ class AdviceModel
                     description = :description,
                     articulo = :articulo,
                     stage = :stage
-                WHERE ID_Advice = :id';
+                WHERE "ID_Advice" = :id';
         $stmt = $pdo->prepare($sql);
         $stmt->execute([
             ':title'       => $input['title'],
@@ -70,7 +70,7 @@ class AdviceModel
     {
         $pdo = DB::getInstance()->conn();
         $stmt = $pdo->prepare(
-            'DELETE FROM advice WHERE ID_Advice = :id'
+            'DELETE FROM advice WHERE "ID_Advice" = :id'
         );
         $stmt->execute([':id' => $id]);
         return $stmt->rowCount() > 0;

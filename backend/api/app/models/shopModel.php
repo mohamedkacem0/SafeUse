@@ -14,7 +14,7 @@ class ShopModel
             ->query('SELECT * FROM productos')
             ->fetchAll(PDO::FETCH_ASSOC);
         $images = $pdo
-            ->query('SELECT ID_Producto, numero_imagen, url_imagen FROM imagenes_producto ORDER BY ID_Producto, numero_imagen')
+            ->query('SELECT "ID_Producto", numero_imagen, url_imagen FROM imagenes_producto ORDER BY "ID_Producto", numero_imagen')
             ->fetchAll(PDO::FETCH_ASSOC);
         $mapImgs = [];
         foreach ($images as $img) {
@@ -53,14 +53,14 @@ class ShopModel
     {
         $pdo = DB::getInstance()->conn();
 
-        $stmt = $pdo->prepare('SELECT * FROM productos WHERE ID_Producto = ?');
+        $stmt = $pdo->prepare('SELECT * FROM productos WHERE "ID_Producto" = ?');
         $stmt->execute([$id]);
         $prod = $stmt->fetch(PDO::FETCH_ASSOC);
         if (!$prod) {
             return null;
         }
         $stmt = $pdo->prepare(
-            'SELECT numero_imagen, url_imagen FROM imagenes_producto WHERE ID_Producto = ? ORDER BY numero_imagen'
+            'SELECT numero_imagen, url_imagen FROM imagenes_producto WHERE "ID_Producto" = ? ORDER BY numero_imagen'
         );
         $stmt->execute([$id]);
         $imgs = $stmt->fetchAll(PDO::FETCH_ASSOC);

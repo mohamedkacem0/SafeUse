@@ -55,23 +55,6 @@ export default function ProductDetailPage() {
   }, [id]);
  
   useEffect(() => {
-    const handleStockAdjusted = (event: Event) => {
-      const customEvent = event as CustomEvent<{ productId: number; quantityChange: number }>;
-      const { productId: adjustedProductId, quantityChange } = customEvent.detail;
- 
-      if (product && product.id === adjustedProductId) {
-        setProduct(prevProduct =>
-          prevProduct ? { ...prevProduct, stock: Math.max(0, prevProduct.stock + quantityChange) } : null
-        );
-      }
-    };
-
-    window.addEventListener('productStockAdjusted', handleStockAdjusted);
-    return () => {
-      window.removeEventListener('productStockAdjusted', handleStockAdjusted);
-    };
-  }, [product]);   
-  useEffect(() => {
     if (!product || !product.gallery || product.gallery.length <= 1 || !isAutoPlayActive) {
       return;  
     }
@@ -113,9 +96,6 @@ export default function ProductDetailPage() {
       }
 
       toast.success(data.message || `${qty} × ${product.name} added to cart!`);
-      setProduct(prevProduct => 
-        prevProduct ? { ...prevProduct, stock: prevProduct.stock - qty } : null
-      );
       window.dispatchEvent(new CustomEvent('cartUpdated'));
       setAddToCartStatus('added');
       

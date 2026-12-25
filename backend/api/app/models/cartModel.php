@@ -11,14 +11,16 @@ class CartModel {
         $stmt = $pdo->prepare(
             'SELECT ci.product_id,
                     ci.quantity,
-                    p.Nombre,
-                    p.Precio,
+                    p."Nombre",
+                    p."Precio",
+                    p."Stock",
                     img.url_imagen
              FROM cart_items ci
-             JOIN productos p ON ci.product_id = p.ID_Producto
+             JOIN productos p ON ci.product_id = p."ID_Producto"
              LEFT JOIN imagenes_producto img
-               ON img.ID_Producto = p.ID_Producto AND img.numero_imagen = 1
-             WHERE ci.user_id = :uid'
+               ON img."ID_Producto" = p."ID_Producto" AND img.numero_imagen = 1
+             WHERE ci.user_id = :uid
+             ORDER BY p."Nombre"'
         );
         $stmt->execute(['uid' => $userId]);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -32,126 +34,65 @@ class CartModel {
                 'quantity'         => (int)$r['quantity'],
                 'Nombre'           => $r['Nombre'],
                 'Precio'           => (float)$r['Precio'],
+                'Stock'            => (int)$r['Stock'],
                 'Imagen_Principal' => $imgUrl,
             ];
         }
         return $out;
     }
 
-    public static function addItem(int $userId, int $productId, int $qty = 1): bool {
-        $pdo = DB::getInstance()->conn();
-        try {
-            $pdo->beginTransaction();
-            $stmtStock = $pdo->prepare('SELECT Stock FROM productos WHERE ID_Producto = :pid FOR UPDATE'); // Lock row for update
-            $stmtStock->execute(['pid' => $productId]);
-            $productStock = $stmtStock->fetchColumn();
-
-            if ($productStock === false) {
-                throw new \Exception("Product not found.");
-            }
-            $stmtCartQty = $pdo->prepare('SELECT quantity FROM cart_items WHERE user_id = :uid AND product_id = :pid');
-            $stmtCartQty->execute(['uid' => $userId, 'pid' => $productId]);
-            $currentCartQty = (int)$stmtCartQty->fetchColumn(); 
-            if ((int)$productStock < $qty) { 
-                throw new \Exception("Not enough stock available for the quantity requested to add.");
-            }
-            $stmtUpdateStock = $pdo->prepare('UPDATE productos SET Stock = Stock - :qty WHERE ID_Producto = :pid');
-            $stmtUpdateStock->execute(['qty' => $qty, 'pid' => $productId]);
-
-            $stmtCart = $pdo->prepare(
-                'INSERT INTO cart_items (user_id, product_id, quantity)
-                 VALUES (:uid, :pid, :insert_qty)
-                 ON DUPLICATE KEY UPDATE quantity = quantity + :update_qty'
-            );
-            $stmtCart->execute(['uid' => $userId, 'pid' => $productId, 'insert_qty' => $qty, 'update_qty' => $qty]);
-
-            $pdo->commit();
-            return true;
-        } catch (\Exception $e) {
-            if ($pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
-            throw $e; 
+    // El carrito solo comprueba el stock. Se resta al comprar (OrderModel::takeStock),
+    // así un carrito abandonado no deja productos bloqueados.
+    private static function checkStock(int $productId, int $quantity): void {
+        $stmt = DB::getInstance()->conn()->prepare('SELECT "Stock" FROM productos WHERE "ID_Producto" = ?');
+        $stmt->execute([$productId]);
+        $stock = $stmt->fetchColumn();
+        if ($stock === false) {
+            throw new \Exception("Product not found.");
         }
+        if ((int)$stock < $quantity) {
+            throw new \Exception("Not enough stock available.");
+        }
+    }
+
+    private static function quantityInCart(int $userId, int $productId): int {
+        $stmt = DB::getInstance()->conn()->prepare('SELECT quantity FROM cart_items WHERE user_id = ? AND product_id = ?');
+        $stmt->execute([$userId, $productId]);
+        return (int)$stmt->fetchColumn();
+    }
+
+    public static function addItem(int $userId, int $productId, int $qty = 1): bool {
+        self::checkStock($productId, self::quantityInCart($userId, $productId) + $qty);
+        $stmt = DB::getInstance()->conn()->prepare(
+            'INSERT INTO cart_items (user_id, product_id, quantity) VALUES (:uid, :pid, :qty)
+             ON CONFLICT (user_id, product_id) DO UPDATE SET quantity = cart_items.quantity + EXCLUDED.quantity'
+        );
+        return $stmt->execute(['uid' => $userId, 'pid' => $productId, 'qty' => $qty]);
     }
 
     public static function updateItem(int $userId, int $productId, int $newQty): bool {
-        $pdo = DB::getInstance()->conn();
-
         if ($newQty <= 0) {
             return self::removeItem($userId, $productId);
         }
-
-        try {
-            $pdo->beginTransaction();
-            $stmtCartQty = $pdo->prepare('SELECT quantity FROM cart_items WHERE user_id = :uid AND product_id = :pid');
-            $stmtCartQty->execute(['uid' => $userId, 'pid' => $productId]);
-            $currentCartQty = (int)$stmtCartQty->fetchColumn();
-
-            if ($currentCartQty === 0) {
-                $pdo->rollBack();
-                throw new \Exception("Item not found in cart to update.");
-            }
-
-            $qtyDifference = $newQty - $currentCartQty;
-
-            if ($qtyDifference > 0) { 
-                $stmtStock = $pdo->prepare('SELECT Stock FROM productos WHERE ID_Producto = :pid FOR UPDATE');
-                $stmtStock->execute(['pid' => $productId]);
-                $productStock = (int)$stmtStock->fetchColumn();
-
-                if ($productStock < $qtyDifference) {
-                    throw new \Exception("Not enough stock to increase quantity.");
-                }
-                $stmtUpdateStock = $pdo->prepare('UPDATE productos SET Stock = Stock - :diff WHERE ID_Producto = :pid');
-                $stmtUpdateStock->execute(['diff' => $qtyDifference, 'pid' => $productId]);
-            } elseif ($qtyDifference < 0) { 
-                $stmtUpdateStock = $pdo->prepare('UPDATE productos SET Stock = Stock + :diff WHERE ID_Producto = :pid');
-                $stmtUpdateStock->execute(['diff' => abs($qtyDifference), 'pid' => $productId]);
-            }
-            $stmtUpdateCart = $pdo->prepare(
-                'UPDATE cart_items SET quantity = :qty WHERE user_id = :uid AND product_id = :pid'
-            );
-            $stmtUpdateCart->execute(['qty' => $newQty, 'uid' => $userId, 'pid' => $productId]);
-
-            $pdo->commit();
-            return true;
-        } catch (\Exception $e) {
-            if ($pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
-            throw $e;
+        $currentQty = self::quantityInCart($userId, $productId);
+        if ($currentQty === 0) {
+            throw new \Exception("Item not found in cart to update.");
         }
+        // Bajar la cantidad siempre se permite, aunque ya no quede stock
+        if ($newQty > $currentQty) {
+            self::checkStock($productId, $newQty);
+        }
+        $stmt = DB::getInstance()->conn()->prepare(
+            'UPDATE cart_items SET quantity = :qty WHERE user_id = :uid AND product_id = :pid'
+        );
+        return $stmt->execute(['qty' => $newQty, 'uid' => $userId, 'pid' => $productId]);
     }
 
     public static function removeItem(int $userId, int $productId): bool {
-    $pdo = DB::getInstance()->conn();
-
-    try {
-        $pdo->beginTransaction();
-
-        $stmtCartQty = $pdo->prepare('SELECT quantity FROM cart_items WHERE user_id = :uid AND product_id = :pid');
-        $stmtCartQty->execute(['uid' => $userId, 'pid' => $productId]);
-        $result = $stmtCartQty->fetch(PDO::FETCH_ASSOC);
-        $currentCartQty = $result ? (int)$result['quantity'] : 0;
-
-        if ($currentCartQty > 0) {
-            $stmtUpdateStock = $pdo->prepare('UPDATE productos SET Stock = Stock + :qty WHERE ID_Producto = :pid');
-            $stmtUpdateStock->execute(['qty' => $currentCartQty, 'pid' => $productId]);
-        }
-
-        $stmtDeleteCart = $pdo->prepare('DELETE FROM cart_items WHERE user_id = :uid AND product_id = :pid');
-        $stmtDeleteCart->execute(['uid' => $userId, 'pid' => $productId]);
-
-        $pdo->commit();
-        return true;
-    } catch (\Exception $e) {
-        if ($pdo->inTransaction()) {
-            $pdo->rollBack();
-        }
-        throw $e; 
+        $stmt = DB::getInstance()->conn()->prepare('DELETE FROM cart_items WHERE user_id = :uid AND product_id = :pid');
+        return $stmt->execute(['uid' => $userId, 'pid' => $productId]);
     }
-}
+
     public static function clearCartForOrder(int $userId): bool {
         $pdo = DB::getInstance()->conn();
         try {

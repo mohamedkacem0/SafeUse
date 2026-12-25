@@ -28,7 +28,7 @@ class ContactModel
 
         $stmt2 = $pdo->prepare('
             SELECT
-              ID_Submission      AS id,
+              "ID_Submission"      AS id,
               first_name,
               last_name,
               email,
@@ -37,7 +37,7 @@ class ContactModel
               checked,
               created_at
             FROM contact_submissions
-            WHERE ID_Submission = :id
+            WHERE "ID_Submission" = :id
         ');
         $stmt2->execute([':id' => $id]);
         return $stmt2->fetch(PDO::FETCH_ASSOC);
@@ -47,7 +47,7 @@ class ContactModel
         $pdo = DB::getInstance()->conn();
         $stmt = $pdo->query('
             SELECT
-              ID_Submission      AS id,
+              "ID_Submission"      AS id,
               first_name,
               last_name,
               email,

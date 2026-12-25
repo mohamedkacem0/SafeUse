@@ -21,17 +21,5 @@ export default defineConfig({
     outDir: path.resolve(__dirname, 'dist'),
     emptyOutDir: true,
     chunkSizeWarningLimit: 1500, 
-    rollupOptions: {
-      output: {
-        manualChunks(id) {
-          if (id.includes('node_modules')) {
-            if (id.includes('react')) return 'vendor-react'
-            if (id.includes('lodash')) return 'vendor-lodash'
-            if (id.includes('axios')) return 'vendor-axios'
-            return 'vendor' 
-          }
-        },
-      },
-    },
   },
 })

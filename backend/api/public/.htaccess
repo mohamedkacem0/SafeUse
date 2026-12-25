@@ -1,0 +1,2 @@
+# Todas las peticiones (/api/...) las atiende index.php
+FallbackResource /index.php
