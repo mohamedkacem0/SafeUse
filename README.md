@@ -2,6 +2,8 @@
 
 Harm-reduction website with an online shop. Visitors can read about substances and safety advice, and buy products such as test kits.
 
+Portfolio: https://mohamed-hadj-kacem.vercel.app/en/
+
 Payments run in Stripe test mode, so no real money is charged.
 
 ## What it does
